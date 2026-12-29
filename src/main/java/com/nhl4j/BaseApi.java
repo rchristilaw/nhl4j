@@ -10,9 +10,9 @@ import com.nhl4j.serializers.nhl.NhlGameDeserializer;
 import com.nhl4j.serializers.nhl.NhlScheduleDeserializer;
 import com.nhl4j.serializers.nhl.NhlTeamDeserializer;
 import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.RequestEntity;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
@@ -51,10 +51,11 @@ public abstract class BaseApi {
     }
 
     public <T> T doGet(String url, Class<T> objectType) throws IOException {
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Accept", MediaType.APPLICATION_JSON.getType());
-
-        HttpEntity<?> entity = new HttpEntity<>(headers);
+        // Built without new HttpEntity<>(HttpHeaders): that constructor only exists in Spring 7, so using it
+        // fails with NoSuchMethodError for consumers whose dependency management keeps them on Spring 6.2.
+        HttpEntity<?> entity = RequestEntity.get(url)
+                .header("Accept", MediaType.APPLICATION_JSON.getType())
+                .build();
 
         HttpEntity<String> response = restTemplate.exchange(
                 url,
